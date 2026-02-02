@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>💘 A Question</title>
+  <meta name="theme-color" content="#ff4d6d" />
+  <style>
+    :root { color-scheme: dark; }
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1000px 700px at 50% 20%, rgba(255,77,109,.30), transparent 60%),
+        radial-gradient(900px 600px at 80% 70%, rgba(255,183,3,.20), transparent 55%),
+        radial-gradient(900px 600px at 20% 75%, rgba(160,105,255,.18), transparent 55%),
+        #070707;
+      color:#fff;
+      overflow:hidden;
+    }
+    .card{
+      width:min(640px, 92vw);
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 24px;
+      padding: 30px 22px 24px;
+      box-shadow: 0 24px 90px rgba(0,0,0,.55);
+      backdrop-filter: blur(12px);
+      text-align:center;
+      position:relative;
+    }
+    h1{ margin:0 0 10px; font-size: 2.0rem; letter-spacing:.2px;}
+    p{ margin:0 0 18px; opacity:.9; line-height:1.45; font-size:1.05rem; }
+    .row{
+      display:flex; gap:12px; justify-content:center; flex-wrap:wrap;
+      margin-top: 10px;
+    }
+    button{
+      border:0; cursor:pointer;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 1rem; font-weight:800;
+      transition: transform .08s ease, filter .15s ease;
+      user-select:none;
+      min-width: 150px;
+    }
+    button:active{ transform: scale(.98); }
+    .yes{
+      background: linear-gradient(135deg, #ff4d6d, #ffb703);
+      color:#111;
+      box-shadow: 0 12px 36px rgba(255,77,109,.25);
+    }
+    .no{
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.18);
+      color:#fff;
+      position:relative;
+    }
+    .tiny{ font-size:.92rem; opacity:.7; margin-top:12px; }
+    .hidden{ display:none; }
+
+    a.ticket{
+      display:inline-block;
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      text-decoration:none;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.16);
+      color:#fff;
+    }
+    .badge{
+      display:inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,77,109,.14);
+      border: 1px solid rgba(255,77,109,.35);
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+
+    canvas{ position:fixed; inset:0; pointer-events:none; }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+
+  <!-- QUESTION SCREEN -->
+  <div class="card" id="qCard" aria-live="polite">
+    <div style="font-size:2rem; margin-bottom:6px;">💘</div>
+    <h1>Will you be my Valentine?</h1>
+    <p>
+      There is a correct answer.<br/>
+      Choose wisely 😌
+    </p>
+
+    <div class="row">
+      <button class="yes" id="yesBtn">Yes 💖</button>
+      <button class="no" id="noBtn">No 🙄</button>
+    </div>
+
+    <div class="tiny" id="tease">P.S. the “No” button is suspicious.</div>
+  </div>
+
+  <!-- REVEAL SCREEN -->
+  <div class="card hidden" id="rCard">
+    <div style="font-size:2rem; margin-bottom:6px;">🎉💌</div>
+    <h1>GOOD ANSWER.</h1>
+    <p>
+      Since you said yes…<br/>
+      I got you a surprise.
+    </p>
+
+    <div class="badge">SOMBR • Oct 7 • San Francisco</div>
+
+    <p style="margin-top:16px;">
+      Dress cute. Scream the lyrics. Send me videos.<br/>
+      Long distance can’t stop me 😈❤️
+    </p>
+
+    <a class="ticket" id="ticketLink" href="#" target="_blank" rel="noopener">
+      Open the Ticketmaster tickets 🎟️
+    </a>
+
+    <div class="tiny" style="margin-top:12px;">
+      (If you’re smiling right now, I win.)
+    </div>
+  </div>
+
+  <script>
+    // ====== EDIT THIS ONLY ======
+    const TICKETMASTER_URL = "PASTE_YOUR_TICKETMASTER_LINK_HERE";
+    // ============================
+
+    const qCard = document.getElementById("qCard");
+    const rCard = document.getElementById("rCard");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const tease = document.getElementById("tease");
+    const ticketLink = document.getElementById("ticketLink");
+
+    ticketLink.href = TICKETMASTER_URL;
+
+    // Tiny “pop” sound (no external files)
+    function beep(){
+      try{
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "triangle"; o.frequency.value = 740;
+        g.gain.value = 0.03;
+        o.connect(g); g.connect(ctx.destination);
+        o.start();
+        setTimeout(()=>{ o.stop(); ctx.close(); }, 120);
+      }catch(e){}
+    }
+
+    // Make the "No" button run away
+    let dodges = 0;
+    function dodge(){
+      dodges++;
+      const maxX = Math.min(220, window.innerWidth * 0.28);
+      const maxY = 120;
+
+      const x = (Math.random() * 2 - 1) * maxX;
+      const y = (Math.random() * 2 - 1) * maxY;
+
+      noBtn.style.transform = `translate(${x}px, ${y}px)`;
+      noBtn.style.filter = "brightness(1.2)";
+      setTimeout(()=> noBtn.style.filter = "", 120);
+
+      const lines = [
+        "Nice try 😭",
+        "That button is unavailable.",
+        "Nope. Try again 😌",
+        "Be so serious right now.",
+        "Wrong answer but I respect the confidence."
+      ];
+      tease.textContent = lines[Math.min(dodges-1, lines.length-1)];
+      beep();
+    }
+
+    // Dodge on hover (desktop) + on tap (mobile)
+    noBtn.addEventListener("mouseenter", dodge);
+    noBtn.addEventListener("click", (e)=>{ e.preventDefault(); dodge(); });
+
+    // YES = reveal
+    yesBtn.addEventListener("click", ()=>{
+      beep();
+      qCard.classList.add("hidden");
+      rCard.classList.remove("hidden");
+      startConfetti(2200);
+      // optional: auto open ticket link after a moment (commented out)
+      // setTimeout(()=>window.open(TICKETMASTER_URL, "_blank", "noopener"), 1200);
+    });
+
+    // Simple confetti (no libraries)
+    const canvas = document.getElementById("fx");
+    const c = canvas.getContext("2d");
+    let W,H, pieces=[], anim;
+    function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+    window.addEventListener("resize", resize); resize();
+
+    function rand(min,max){ return Math.random()*(max-min)+min; }
+
+    function startConfetti(ms){
+      const end = Date.now()+ms;
+      pieces = Array.from({length: 200}, ()=>({
+        x: rand(0,W), y: rand(-H,0),
+        r: rand(2,5),
+        vx: rand(-1.4,1.4),
+        vy: rand(2.4,6.0),
+        rot: rand(0,Math.PI),
+        vr: rand(-0.14,0.14),
+        col: `hsl(${Math.floor(rand(0,360))} 90% 60%)`
+      }));
+      cancelAnimationFrame(anim);
+      (function loop(){
+        c.clearRect(0,0,W,H);
+        for(const p of pieces){
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          if (p.x < -30) p.x = W+30;
+          if (p.x > W+30) p.x = -30;
+          c.save();
+          c.translate(p.x,p.y);
+          c.rotate(p.rot);
+          c.fillStyle = p.col;
+          c.fillRect(-p.r, -p.r, p.r*2.2, p.r*2.2);
+          c.restore();
+        }
+        pieces = pieces.filter(p => p.y < H+40);
+        if (Date.now() < end || pieces.length){
+          anim = requestAnimationFrame(loop);
+        } else {
+          c.clearRect(0,0,W,H);
+        }
+      })();
+    }
+  </script>
+</body>
+</html>
